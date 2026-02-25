@@ -18,6 +18,7 @@
 
 import { IcomClient } from "../utils/http-client.js";
 import type { DictKeyType } from "../utils/test-data-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 interface LookupResult {
   keyType: string;
@@ -40,8 +41,8 @@ interface LookupResult {
 function buildLookupXml(keyType: DictKeyType, key: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <GetKeyRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <KeyType>${keyType}</KeyType>
-  <Key>${key}</Key>
+  <KeyType>${escapeXml(keyType)}</KeyType>
+  <Key>${escapeXml(key)}</Key>
 </GetKeyRequest>`;
 }
 
@@ -77,6 +78,7 @@ export async function lookupKey(
   keyType: DictKeyType,
   key: string,
 ): Promise<LookupResult> {
+  assertLatin1Fields({ keyType, key });
   const xml = buildLookupXml(keyType, key);
   const response = await client.sendMessage(xml);
   const parsed = parseLookupResponse(response.body);

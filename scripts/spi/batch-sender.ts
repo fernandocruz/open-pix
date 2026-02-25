@@ -20,6 +20,7 @@ import http from "node:http";
 import { generatePacs008, type Pacs008Params, type PacsVersion } from "./pacs008-generator.js";
 import { IcomClient } from "../utils/http-client.js";
 import { generateBankAccount } from "../utils/test-data-generator.js";
+import { isValidLatin1, findInvalidChars } from "../utils/xml-sanitizer.js";
 
 interface BatchStats {
   sent: number;
@@ -82,6 +83,23 @@ function createServer(client: IcomClient, senderIspb: string, receiverIspb: stri
         const params = body ? JSON.parse(body) : {};
         const amount = params.amount || (Math.floor(Math.random() * 10000) + 1) / 100;
         const version: PacsVersion = params.version || "1.13";
+
+        // Validate Latin-1 on user-supplied fields before XML generation
+        const userFields: Record<string, string | undefined> = {
+          version: params.version,
+          description: params.description,
+        };
+        for (const [field, value] of Object.entries(userFields)) {
+          if (value != null && !isValidLatin1(value)) {
+            const invalid = findInvalidChars(value);
+            const details = invalid
+              .map((c) => `'${c.char}' (${c.codePoint}) at position ${c.index}`)
+              .join(", ");
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: `Invalid characters in "${field}": ${details}` }));
+            return;
+          }
+        }
 
         const debitAccount = generateBankAccount(senderIspb);
         const creditAccount = generateBankAccount(receiverIspb);

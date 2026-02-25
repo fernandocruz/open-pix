@@ -20,6 +20,7 @@
  */
 
 import { generateBizMsgIdr } from "../utils/biz-message-id-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export type Pacs002Status = "ACSP" | "RJCT";
 
@@ -38,24 +39,33 @@ function isoDateTime(): string {
 }
 
 export function generatePacs002(params: Pacs002Params): string {
+  assertLatin1Fields({
+    senderIspb: params.senderIspb,
+    receiverIspb: params.receiverIspb,
+    originalEndToEndId: params.originalEndToEndId,
+    originalBizMsgIdr: params.originalBizMsgIdr,
+    rejectReasonCode: params.rejectReasonCode,
+    bizMsgIdr: params.bizMsgIdr,
+  });
+
   const bizMsgIdr = params.bizMsgIdr || generateBizMsgIdr(params.senderIspb);
   const creationDateTime = isoDateTime();
 
   const statusInfo = params.status === "RJCT"
     ? `
           <TxInfAndSts>
-            <OrgnlEndToEndId>${params.originalEndToEndId}</OrgnlEndToEndId>
-            <TxSts>${params.status}</TxSts>
+            <OrgnlEndToEndId>${escapeXml(params.originalEndToEndId)}</OrgnlEndToEndId>
+            <TxSts>${escapeXml(params.status)}</TxSts>
             <StsRsnInf>
               <Rsn>
-                <Cd>${params.rejectReasonCode || "DS04"}</Cd>
+                <Cd>${escapeXml(params.rejectReasonCode || "DS04")}</Cd>
               </Rsn>
             </StsRsnInf>
           </TxInfAndSts>`
     : `
           <TxInfAndSts>
-            <OrgnlEndToEndId>${params.originalEndToEndId}</OrgnlEndToEndId>
-            <TxSts>${params.status}</TxSts>
+            <OrgnlEndToEndId>${escapeXml(params.originalEndToEndId)}</OrgnlEndToEndId>
+            <TxSts>${escapeXml(params.status)}</TxSts>
           </TxInfAndSts>`;
 
   return `<?xml version="1.0" encoding="UTF-8"?>
@@ -65,7 +75,7 @@ export function generatePacs002(params: Pacs002Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.senderIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.senderIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
@@ -74,23 +84,23 @@ export function generatePacs002(params: Pacs002Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.receiverIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.receiverIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
     </To>
-    <BizMsgIdr>${bizMsgIdr}</BizMsgIdr>
+    <BizMsgIdr>${escapeXml(bizMsgIdr)}</BizMsgIdr>
     <MsgDefIdr>pacs.002.spi.1.13</MsgDefIdr>
-    <CreDt>${creationDateTime}</CreDt>
+    <CreDt>${escapeXml(creationDateTime)}</CreDt>
   </AppHdr>
   <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.002.001.14.spi.1.13">
     <FIToFIPmtStsRpt>
       <GrpHdr>
-        <MsgId>${bizMsgIdr}</MsgId>
-        <CreDtTm>${creationDateTime}</CreDtTm>
+        <MsgId>${escapeXml(bizMsgIdr)}</MsgId>
+        <CreDtTm>${escapeXml(creationDateTime)}</CreDtTm>
       </GrpHdr>
       <OrgnlGrpInfAndSts>
-        <OrgnlMsgId>${params.originalBizMsgIdr}</OrgnlMsgId>
+        <OrgnlMsgId>${escapeXml(params.originalBizMsgIdr)}</OrgnlMsgId>
         <OrgnlMsgNmId>pacs.008.spi.1.13</OrgnlMsgNmId>
       </OrgnlGrpInfAndSts>${statusInfo}
     </FIToFIPmtStsRpt>

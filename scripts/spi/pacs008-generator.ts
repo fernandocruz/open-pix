@@ -16,6 +16,7 @@
 
 import { generateEndToEndId } from "../utils/endtoendid-generator.js";
 import { generateBizMsgIdr } from "../utils/biz-message-id-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export type PacsVersion = "1.11" | "1.12" | "1.13";
 
@@ -77,6 +78,23 @@ function documentTag(docType: "CPF" | "CNPJ"): string {
 }
 
 export function generatePacs008(params: Pacs008Params): string {
+  assertLatin1Fields({
+    senderIspb: params.senderIspb,
+    receiverIspb: params.receiverIspb,
+    endToEndId: params.endToEndId,
+    bizMsgIdr: params.bizMsgIdr,
+    "debitParty.name": params.debitParty.name,
+    "debitParty.document": params.debitParty.document,
+    "debitParty.branch": params.debitParty.branch,
+    "debitParty.accountNumber": params.debitParty.accountNumber,
+    "creditParty.name": params.creditParty.name,
+    "creditParty.document": params.creditParty.document,
+    "creditParty.branch": params.creditParty.branch,
+    "creditParty.accountNumber": params.creditParty.accountNumber,
+    purpose: params.purpose,
+    description: params.description,
+  });
+
   const version = params.version || "1.13";
   const namespace = getNamespace(version);
   const msgDefIdr = getMsgDefIdr(version);
@@ -93,7 +111,7 @@ export function generatePacs008(params: Pacs008Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.senderIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.senderIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
@@ -102,20 +120,20 @@ export function generatePacs008(params: Pacs008Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.receiverIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.receiverIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
     </To>
-    <BizMsgIdr>${bizMsgIdr}</BizMsgIdr>
-    <MsgDefIdr>${msgDefIdr}</MsgDefIdr>
-    <CreDt>${creationDateTime}</CreDt>
+    <BizMsgIdr>${escapeXml(bizMsgIdr)}</BizMsgIdr>
+    <MsgDefIdr>${escapeXml(msgDefIdr)}</MsgDefIdr>
+    <CreDt>${escapeXml(creationDateTime)}</CreDt>
   </AppHdr>
   <Document xmlns="${namespace}">
     <FIToFICstmrCdtTrf>
       <GrpHdr>
-        <MsgId>${bizMsgIdr}</MsgId>
-        <CreDtTm>${creationDateTime}</CreDtTm>
+        <MsgId>${escapeXml(bizMsgIdr)}</MsgId>
+        <CreDtTm>${escapeXml(creationDateTime)}</CreDtTm>
         <NbOfTxs>1</NbOfTxs>
         <SttlmInf>
           <SttlmMtd>CLRG</SttlmMtd>
@@ -123,26 +141,26 @@ export function generatePacs008(params: Pacs008Params): string {
       </GrpHdr>
       <CdtTrfTxInf>
         <PmtId>
-          <EndToEndId>${endToEndId}</EndToEndId>
-          <TxId>${endToEndId}</TxId>
+          <EndToEndId>${escapeXml(endToEndId)}</EndToEndId>
+          <TxId>${escapeXml(endToEndId)}</TxId>
         </PmtId>
         <PmtTpInf>
           <SvcLvl>
             <Prtry>DICT</Prtry>
           </SvcLvl>
           <LclInstrm>
-            <Prtry>${localInstrument}</Prtry>
+            <Prtry>${escapeXml(localInstrument)}</Prtry>
           </LclInstrm>
         </PmtTpInf>
         <IntrBkSttlmAmt Ccy="BRL">${formatAmount(params.amount)}</IntrBkSttlmAmt>
-        <IntrBkSttlmDt>${settlementDate}</IntrBkSttlmDt>
+        <IntrBkSttlmDt>${escapeXml(settlementDate)}</IntrBkSttlmDt>
         <ChrgBr>SLEV</ChrgBr>
         <Dbtr>
-          <Nm>${params.debitParty.name}</Nm>
+          <Nm>${escapeXml(params.debitParty.name)}</Nm>
           <Id>
             <PrvtId>
               <${documentTag(params.debitParty.documentType)}>
-                <Id>${params.debitParty.document}</Id>
+                <Id>${escapeXml(params.debitParty.document)}</Id>
               </${documentTag(params.debitParty.documentType)}>
             </PrvtId>
           </Id>
@@ -150,33 +168,33 @@ export function generatePacs008(params: Pacs008Params): string {
         <DbtrAcct>
           <Id>
             <Othr>
-              <Id>${params.debitParty.accountNumber}</Id>
+              <Id>${escapeXml(params.debitParty.accountNumber)}</Id>
             </Othr>
           </Id>
           <Tp>
-            <Cd>${params.debitParty.accountType}</Cd>
+            <Cd>${escapeXml(params.debitParty.accountType)}</Cd>
           </Tp>
         </DbtrAcct>
         <DbtrAgt>
           <FinInstnId>
             <ClrSysMmbId>
-              <MmbId>${params.senderIspb.padStart(8, "0")}</MmbId>
+              <MmbId>${escapeXml(params.senderIspb.padStart(8, "0"))}</MmbId>
             </ClrSysMmbId>
           </FinInstnId>
         </DbtrAgt>
         <CdtrAgt>
           <FinInstnId>
             <ClrSysMmbId>
-              <MmbId>${params.receiverIspb.padStart(8, "0")}</MmbId>
+              <MmbId>${escapeXml(params.receiverIspb.padStart(8, "0"))}</MmbId>
             </ClrSysMmbId>
           </FinInstnId>
         </CdtrAgt>
         <Cdtr>
-          <Nm>${params.creditParty.name}</Nm>
+          <Nm>${escapeXml(params.creditParty.name)}</Nm>
           <Id>
             <PrvtId>
               <${documentTag(params.creditParty.documentType)}>
-                <Id>${params.creditParty.document}</Id>
+                <Id>${escapeXml(params.creditParty.document)}</Id>
               </${documentTag(params.creditParty.documentType)}>
             </PrvtId>
           </Id>
@@ -184,18 +202,18 @@ export function generatePacs008(params: Pacs008Params): string {
         <CdtrAcct>
           <Id>
             <Othr>
-              <Id>${params.creditParty.accountNumber}</Id>
+              <Id>${escapeXml(params.creditParty.accountNumber)}</Id>
             </Othr>
           </Id>
           <Tp>
-            <Cd>${params.creditParty.accountType}</Cd>
+            <Cd>${escapeXml(params.creditParty.accountType)}</Cd>
           </Tp>
         </CdtrAcct>${params.purpose ? `
         <Purp>
-          <Prtry>${params.purpose}</Prtry>
+          <Prtry>${escapeXml(params.purpose)}</Prtry>
         </Purp>` : ""}${params.description ? `
         <RmtInf>
-          <Ustrd>${params.description}</Ustrd>
+          <Ustrd>${escapeXml(params.description)}</Ustrd>
         </RmtInf>` : ""}
       </CdtTrfTxInf>
     </FIToFICstmrCdtTrf>

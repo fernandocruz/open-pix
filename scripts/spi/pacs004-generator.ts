@@ -18,6 +18,7 @@
 
 import { generateDevolutionEndToEndId } from "../utils/endtoendid-generator.js";
 import { generateBizMsgIdr } from "../utils/biz-message-id-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export interface Pacs004Params {
   senderIspb: string;
@@ -43,6 +44,16 @@ function formatAmount(amount: number): string {
 }
 
 export function generatePacs004(params: Pacs004Params): string {
+  assertLatin1Fields({
+    senderIspb: params.senderIspb,
+    receiverIspb: params.receiverIspb,
+    originalEndToEndId: params.originalEndToEndId,
+    returnReasonCode: params.returnReasonCode,
+    returnInfo: params.returnInfo,
+    devolutionEndToEndId: params.devolutionEndToEndId,
+    bizMsgIdr: params.bizMsgIdr,
+  });
+
   const bizMsgIdr = params.bizMsgIdr || generateBizMsgIdr(params.senderIspb);
   const devolutionId = params.devolutionEndToEndId || generateDevolutionEndToEndId(params.senderIspb);
   const creationDateTime = isoDateTime();
@@ -55,7 +66,7 @@ export function generatePacs004(params: Pacs004Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.senderIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.senderIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
@@ -64,35 +75,35 @@ export function generatePacs004(params: Pacs004Params): string {
       <FIId>
         <FinInstnId>
           <Othr>
-            <Id>${params.receiverIspb.padStart(8, "0")}</Id>
+            <Id>${escapeXml(params.receiverIspb.padStart(8, "0"))}</Id>
           </Othr>
         </FinInstnId>
       </FIId>
     </To>
-    <BizMsgIdr>${bizMsgIdr}</BizMsgIdr>
+    <BizMsgIdr>${escapeXml(bizMsgIdr)}</BizMsgIdr>
     <MsgDefIdr>pacs.004.spi.1.13</MsgDefIdr>
-    <CreDt>${creationDateTime}</CreDt>
+    <CreDt>${escapeXml(creationDateTime)}</CreDt>
   </AppHdr>
   <Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.004.001.13.spi.1.13">
     <PmtRtr>
       <GrpHdr>
-        <MsgId>${bizMsgIdr}</MsgId>
-        <CreDtTm>${creationDateTime}</CreDtTm>
+        <MsgId>${escapeXml(bizMsgIdr)}</MsgId>
+        <CreDtTm>${escapeXml(creationDateTime)}</CreDtTm>
         <NbOfTxs>1</NbOfTxs>
         <SttlmInf>
           <SttlmMtd>CLRG</SttlmMtd>
         </SttlmInf>
       </GrpHdr>
       <TxInf>
-        <RtrId>${devolutionId}</RtrId>
-        <OrgnlEndToEndId>${params.originalEndToEndId}</OrgnlEndToEndId>
+        <RtrId>${escapeXml(devolutionId)}</RtrId>
+        <OrgnlEndToEndId>${escapeXml(params.originalEndToEndId)}</OrgnlEndToEndId>
         <RtrdIntrBkSttlmAmt Ccy="BRL">${formatAmount(params.amount)}</RtrdIntrBkSttlmAmt>
-        <IntrBkSttlmDt>${settlementDate}</IntrBkSttlmDt>
+        <IntrBkSttlmDt>${escapeXml(settlementDate)}</IntrBkSttlmDt>
         <RtrRsnInf>
           <Rsn>
-            <Cd>${params.returnReasonCode}</Cd>
+            <Cd>${escapeXml(params.returnReasonCode)}</Cd>
           </Rsn>${params.returnInfo ? `
-          <AddtlInf>${params.returnInfo}</AddtlInf>` : ""}
+          <AddtlInf>${escapeXml(params.returnInfo)}</AddtlInf>` : ""}
         </RtrRsnInf>
       </TxInf>
     </PmtRtr>
