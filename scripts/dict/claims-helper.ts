@@ -25,6 +25,7 @@
 import { IcomClient } from "../utils/http-client.js";
 import { generateBankAccount, generateNaturalPerson } from "../utils/test-data-generator.js";
 import type { DictKeyType } from "../utils/test-data-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export type ClaimType = "PORTABILITY" | "OWNERSHIP";
 export type ClaimAction = "create" | "confirm" | "cancel";
@@ -49,20 +50,20 @@ interface CreateClaimParams {
 function buildCreateClaimXml(params: CreateClaimParams): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CreateClaimRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <ClaimType>${params.claimType}</ClaimType>
-  <KeyType>${params.keyType}</KeyType>
-  <Key>${params.key}</Key>
+  <ClaimType>${escapeXml(params.claimType)}</ClaimType>
+  <KeyType>${escapeXml(params.keyType)}</KeyType>
+  <Key>${escapeXml(params.key)}</Key>
   <Claimer>
     <Account>
-      <Participant>${params.claimerIspb.padStart(8, "0")}</Participant>
-      <Branch>${params.claimerAccount.branch}</Branch>
-      <AccountNumber>${params.claimerAccount.accountNumber}</AccountNumber>
-      <AccountType>${params.claimerAccount.accountType}</AccountType>
+      <Participant>${escapeXml(params.claimerIspb.padStart(8, "0"))}</Participant>
+      <Branch>${escapeXml(params.claimerAccount.branch)}</Branch>
+      <AccountNumber>${escapeXml(params.claimerAccount.accountNumber)}</AccountNumber>
+      <AccountType>${escapeXml(params.claimerAccount.accountType)}</AccountType>
     </Account>
     <Owner>
-      <Type>${params.claimerOwner.type}</Type>
-      <Name>${params.claimerOwner.name}</Name>
-      <TaxIdNumber>${params.claimerOwner.taxIdNumber}</TaxIdNumber>
+      <Type>${escapeXml(params.claimerOwner.type)}</Type>
+      <Name>${escapeXml(params.claimerOwner.name)}</Name>
+      <TaxIdNumber>${escapeXml(params.claimerOwner.taxIdNumber)}</TaxIdNumber>
     </Owner>
   </Claimer>
 </CreateClaimRequest>`;
@@ -71,14 +72,14 @@ function buildCreateClaimXml(params: CreateClaimParams): string {
 function buildConfirmClaimXml(claimId: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <ConfirmClaimRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <ClaimId>${claimId}</ClaimId>
+  <ClaimId>${escapeXml(claimId)}</ClaimId>
 </ConfirmClaimRequest>`;
 }
 
 function buildCancelClaimXml(claimId: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CancelClaimRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <ClaimId>${claimId}</ClaimId>
+  <ClaimId>${escapeXml(claimId)}</ClaimId>
 </CancelClaimRequest>`;
 }
 
@@ -86,6 +87,19 @@ export async function createClaim(
   client: IcomClient,
   params: CreateClaimParams,
 ): Promise<string> {
+  assertLatin1Fields({
+    claimType: params.claimType,
+    keyType: params.keyType,
+    key: params.key,
+    claimerIspb: params.claimerIspb,
+    "claimerAccount.branch": params.claimerAccount.branch,
+    "claimerAccount.accountNumber": params.claimerAccount.accountNumber,
+    "claimerAccount.accountType": params.claimerAccount.accountType,
+    "claimerOwner.type": params.claimerOwner.type,
+    "claimerOwner.name": params.claimerOwner.name,
+    "claimerOwner.taxIdNumber": params.claimerOwner.taxIdNumber,
+  });
+
   // Validate: ownership claims only work for PHONE keys
   if (params.claimType === "OWNERSHIP" && params.keyType !== "PHONE") {
     console.warn(
@@ -109,6 +123,7 @@ export async function confirmClaim(
   client: IcomClient,
   claimId: string,
 ): Promise<void> {
+  assertLatin1Fields({ claimId });
   const xml = buildConfirmClaimXml(claimId);
   await client.sendMessage(xml);
   console.log(`Claim confirmed: ${claimId}`);
@@ -118,6 +133,7 @@ export async function cancelClaim(
   client: IcomClient,
   claimId: string,
 ): Promise<void> {
+  assertLatin1Fields({ claimId });
   const xml = buildCancelClaimXml(claimId);
   await client.sendMessage(xml);
   console.log(`Claim cancelled: ${claimId}`);

@@ -23,6 +23,7 @@ import {
   generateDictKey,
   type DictKeyType,
 } from "../utils/test-data-generator.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 interface CreateKeyRequest {
   keyType: DictKeyType;
@@ -48,20 +49,32 @@ interface BulkCreateResult {
 }
 
 function buildCreateKeyXml(req: CreateKeyRequest): string {
+  assertLatin1Fields({
+    keyType: req.keyType,
+    key: req.key,
+    "account.participant": req.account.participant,
+    "account.branch": req.account.branch,
+    "account.accountNumber": req.account.accountNumber,
+    "account.accountType": req.account.accountType,
+    "owner.type": req.owner.type,
+    "owner.name": req.owner.name,
+    "owner.taxIdNumber": req.owner.taxIdNumber,
+  });
+
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CreateKeyRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <KeyType>${req.keyType}</KeyType>
-  <Key>${req.key}</Key>
+  <KeyType>${escapeXml(req.keyType)}</KeyType>
+  <Key>${escapeXml(req.key)}</Key>
   <Account>
-    <Participant>${req.account.participant}</Participant>
-    <Branch>${req.account.branch}</Branch>
-    <AccountNumber>${req.account.accountNumber}</AccountNumber>
-    <AccountType>${req.account.accountType}</AccountType>
+    <Participant>${escapeXml(req.account.participant)}</Participant>
+    <Branch>${escapeXml(req.account.branch)}</Branch>
+    <AccountNumber>${escapeXml(req.account.accountNumber)}</AccountNumber>
+    <AccountType>${escapeXml(req.account.accountType)}</AccountType>
   </Account>
   <Owner>
-    <Type>${req.owner.type}</Type>
-    <Name>${req.owner.name}</Name>
-    <TaxIdNumber>${req.owner.taxIdNumber}</TaxIdNumber>
+    <Type>${escapeXml(req.owner.type)}</Type>
+    <Name>${escapeXml(req.owner.name)}</Name>
+    <TaxIdNumber>${escapeXml(req.owner.taxIdNumber)}</TaxIdNumber>
   </Owner>
 </CreateKeyRequest>`;
 }

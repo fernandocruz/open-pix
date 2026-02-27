@@ -21,6 +21,7 @@
  */
 
 import { IcomClient } from "../utils/http-client.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export type RefundType = "FRAUD" | "OPERATIONAL_FLAW";
 export type RefundAction = "create" | "close";
@@ -41,19 +42,19 @@ function formatAmount(amount: number): string {
 function buildCreateRefundXml(params: CreateRefundParams): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CreateRefundRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <EndToEndId>${params.endToEndId}</EndToEndId>
-  <RefundType>${params.refundType}</RefundType>
+  <EndToEndId>${escapeXml(params.endToEndId)}</EndToEndId>
+  <RefundType>${escapeXml(params.refundType)}</RefundType>
   <ContestedAmount>${formatAmount(params.contestedAmount)}</ContestedAmount>
-  <RequesterIspb>${params.requesterIspb.padStart(8, "0")}</RequesterIspb>${params.infractionReportId ? `
-  <InfractionReportId>${params.infractionReportId}</InfractionReportId>` : ""}${params.refundDetails ? `
-  <RefundDetails>${params.refundDetails}</RefundDetails>` : ""}
+  <RequesterIspb>${escapeXml(params.requesterIspb.padStart(8, "0"))}</RequesterIspb>${params.infractionReportId ? `
+  <InfractionReportId>${escapeXml(params.infractionReportId)}</InfractionReportId>` : ""}${params.refundDetails ? `
+  <RefundDetails>${escapeXml(params.refundDetails)}</RefundDetails>` : ""}
 </CreateRefundRequest>`;
 }
 
 function buildCloseRefundXml(refundId: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CloseRefundRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <RefundId>${refundId}</RefundId>
+  <RefundId>${escapeXml(refundId)}</RefundId>
 </CloseRefundRequest>`;
 }
 
@@ -61,6 +62,14 @@ export async function createRefund(
   client: IcomClient,
   params: CreateRefundParams,
 ): Promise<string> {
+  assertLatin1Fields({
+    endToEndId: params.endToEndId,
+    refundType: params.refundType,
+    requesterIspb: params.requesterIspb,
+    infractionReportId: params.infractionReportId,
+    refundDetails: params.refundDetails,
+  });
+
   const xml = buildCreateRefundXml(params);
   const response = await client.sendMessage(xml);
 
@@ -75,6 +84,7 @@ export async function closeRefund(
   client: IcomClient,
   refundId: string,
 ): Promise<void> {
+  assertLatin1Fields({ refundId });
   const xml = buildCloseRefundXml(refundId);
   await client.sendMessage(xml);
   console.log(`Refund closed: ${refundId}`);

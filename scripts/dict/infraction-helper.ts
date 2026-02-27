@@ -28,6 +28,7 @@
  */
 
 import { IcomClient } from "../utils/http-client.js";
+import { escapeXml, assertLatin1Fields } from "../utils/xml-sanitizer.js";
 
 export type InfractionType = "FRAUD" | "OPERATIONAL_FLAW";
 export type InfractionAction = "create" | "accept" | "reject" | "cancel";
@@ -42,17 +43,17 @@ interface CreateInfractionParams {
 function buildCreateInfractionXml(params: CreateInfractionParams): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CreateInfractionReportRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <EndToEndId>${params.endToEndId}</EndToEndId>
-  <InfractionType>${params.infractionType}</InfractionType>
-  <ReporterIspb>${params.reporterIspb.padStart(8, "0")}</ReporterIspb>${params.reportDetails ? `
-  <ReportDetails>${params.reportDetails}</ReportDetails>` : ""}
+  <EndToEndId>${escapeXml(params.endToEndId)}</EndToEndId>
+  <InfractionType>${escapeXml(params.infractionType)}</InfractionType>
+  <ReporterIspb>${escapeXml(params.reporterIspb.padStart(8, "0"))}</ReporterIspb>${params.reportDetails ? `
+  <ReportDetails>${escapeXml(params.reportDetails)}</ReportDetails>` : ""}
 </CreateInfractionReportRequest>`;
 }
 
 function buildAcceptInfractionXml(infractionId: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <AcceptInfractionReportRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <InfractionReportId>${infractionId}</InfractionReportId>
+  <InfractionReportId>${escapeXml(infractionId)}</InfractionReportId>
   <Analysis>AGREED</Analysis>
 </AcceptInfractionReportRequest>`;
 }
@@ -60,16 +61,16 @@ function buildAcceptInfractionXml(infractionId: string): string {
 function buildRejectInfractionXml(infractionId: string, reason?: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <AcceptInfractionReportRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <InfractionReportId>${infractionId}</InfractionReportId>
+  <InfractionReportId>${escapeXml(infractionId)}</InfractionReportId>
   <Analysis>DISAGREED</Analysis>${reason ? `
-  <AnalysisDetails>${reason}</AnalysisDetails>` : ""}
+  <AnalysisDetails>${escapeXml(reason)}</AnalysisDetails>` : ""}
 </AcceptInfractionReportRequest>`;
 }
 
 function buildCancelInfractionXml(infractionId: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <CancelInfractionReportRequest xmlns="urn:bcb:pix:dict:api:v2">
-  <InfractionReportId>${infractionId}</InfractionReportId>
+  <InfractionReportId>${escapeXml(infractionId)}</InfractionReportId>
 </CancelInfractionReportRequest>`;
 }
 
@@ -77,6 +78,13 @@ export async function createInfraction(
   client: IcomClient,
   params: CreateInfractionParams,
 ): Promise<string> {
+  assertLatin1Fields({
+    endToEndId: params.endToEndId,
+    infractionType: params.infractionType,
+    reporterIspb: params.reporterIspb,
+    reportDetails: params.reportDetails,
+  });
+
   const xml = buildCreateInfractionXml(params);
   const response = await client.sendMessage(xml);
 
@@ -91,6 +99,7 @@ export async function acceptInfraction(
   client: IcomClient,
   infractionId: string,
 ): Promise<void> {
+  assertLatin1Fields({ infractionId });
   const xml = buildAcceptInfractionXml(infractionId);
   await client.sendMessage(xml);
   console.log(`Infraction report accepted: ${infractionId}`);
@@ -101,6 +110,7 @@ export async function rejectInfraction(
   infractionId: string,
   reason?: string,
 ): Promise<void> {
+  assertLatin1Fields({ infractionId, reason });
   const xml = buildRejectInfractionXml(infractionId, reason);
   await client.sendMessage(xml);
   console.log(`Infraction report rejected: ${infractionId}`);
@@ -110,6 +120,7 @@ export async function cancelInfraction(
   client: IcomClient,
   infractionId: string,
 ): Promise<void> {
+  assertLatin1Fields({ infractionId });
   const xml = buildCancelInfractionXml(infractionId);
   await client.sendMessage(xml);
   console.log(`Infraction report cancelled: ${infractionId}`);
