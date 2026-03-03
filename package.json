@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "generate:cpf": "tsx scripts/utils/cpf-cnpj-generator.ts",
     "generate:test-data": "tsx scripts/utils/test-data-generator.ts",
     "generate:e2eid": "tsx scripts/utils/endtoendid-generator.ts",
@@ -23,13 +25,14 @@
     "test:dict-capacity": "k6 run scripts/dict/k6-dict-capacity.js"
   },
   "dependencies": {
-    "fast-xml-parser": "^4.3.0",
-    "crc-32": "^1.2.2"
+    "crc-32": "^1.2.2",
+    "fast-xml-parser": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
     "tsx": "^4.7.0",
-    "typescript": "^5.4.0"
+    "typescript": "^5.4.0",
+    "vitest": "^4.0.18"
   },
   "engines": {
     "node": ">=18.0.0"
