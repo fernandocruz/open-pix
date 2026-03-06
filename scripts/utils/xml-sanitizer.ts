@@ -34,6 +34,10 @@
 const INVALID_CHAR_RE =
   /[^\u0009\u000A\u000D\u0020-\u007E\u0085\u00A0-\u00FF]/g;
 
+/** Non-global version for use with .test() — avoids lastIndex state issues. */
+const INVALID_CHAR_RE_TEST =
+  /[^\u0009\u000A\u000D\u0020-\u007E\u0085\u00A0-\u00FF]/;
+
 /**
  * Strips characters that fall outside the Bacen SPI allowed character set.
  *
@@ -62,7 +66,7 @@ export function sanitizeLatin1(input: string): string {
  *   isValidLatin1("Ação 😀")        // → false (emoji U+1F600)
  */
 export function isValidLatin1(input: string): boolean {
-  return !INVALID_CHAR_RE.test(input);
+  return !INVALID_CHAR_RE_TEST.test(input);
 }
 
 /**
@@ -98,7 +102,7 @@ export function findInvalidChars(
     if (!isAllowed) {
       results.push({
         index: i,
-        char: input[i],
+        char: String.fromCodePoint(code),
         codePoint: `U+${code.toString(16).toUpperCase().padStart(4, "0")}`,
       });
 
