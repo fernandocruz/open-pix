@@ -1,5 +1,7 @@
 # open-pix
 
+> 🇧🇷 [Leia em Português](docs/README.pt-BR.md)
+
 Open-source toolkit for Pix Direct Participant homologation with Bacen (Brazilian Central Bank).
 
 Built from real-world experience during actual homologation processes, documenting every pitfall, technical detail, and workflow pattern discovered over ~12 months of hands-on testing.
